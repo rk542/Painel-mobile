@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PAINEL MOBILE V2 - F9</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-panel: #0d0d14;
+            --bg-sidebar: #05050a;
+            --bg-card: #161625;
+            --primary-red: #ff0000;
+            --text-main: #ffffff;
+            --text-muted: #777788;
+            --active-green: #00ff44;
+            --border-color: #252535;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: transparent;
+            user-select: none;
+            overflow: hidden;
+            height: 100vh;
+            touch-action: none;
+        }
+
+        /* FOV NA FRENTE DE TUDO */
+        #fov-circle {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            border: 2px solid var(--primary-red);
+            border-radius: 50%;
+            pointer-events: none;
+            display: none;
+            z-index: 11000;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.5);
+        }
+
+        /* TELA DE LOGIN */
+        #login-screen {
+            position: fixed;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 10500;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .login-box {
+            background: var(--bg-panel);
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid var(--primary-red);
+            width: 260px;
+            text-align: center;
+        }
+
+        .login-box h2 { color: white; font-size: 16px; margin-bottom: 20px; }
+        .login-box input {
+            width: 90%;
+            padding: 10px;
+            margin-bottom: 10px;
+            background: #111;
+            border: 1px solid #333;
+            color: white;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        #btn-login {
+            width: 100%;
+            padding: 10px;
+            background: var(--primary-red);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* PAINEL PRINCIPAL */
+        #ffh4x-panel {
+            width: 310px;
+            height: 380px;
+            background: var(--bg-panel);
+            border-radius: 10px;
+            border: 1px solid var(--primary-red);
+            box-shadow: 0 0 25px rgba(0, 0, 0, 0.8);
+            display: none; /* Inicia escondido pelo login */
+            position: fixed;
+            z-index: 9999;
+            top: 15%; left: calc(50% - 155px);
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 65px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 15px;
+        }
+
+        .sidebar-brand { color: var(--primary-red); font-weight: bold; margin-bottom: 25px; font-size: 18px; }
+
+        .tab-link { width: 100%; padding: 18px 0; color: var(--text-muted); text-align: center; font-size: 18px; }
+        .tab-link.active { color: var(--primary-red); background: rgba(255, 0, 0, 0.1); border-left: 3px solid var(--primary-red); }
+
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+        .panel-header {
+            height: 35px; background: rgba(255,0,0,0.15); border-bottom: 1px solid var(--border-color);
+            display: flex; justify-content: space-between; align-items: center; padding: 0 12px;
+            cursor: move; color: white; font-size: 11px; font-weight: bold;
+        }
+
+        .content-body { padding: 12px; flex: 1; overflow-y: auto; scrollbar-width: none; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .section-title { color: var(--text-muted); font-size: 10px; text-transform: uppercase; margin: 10px 0 5px; border-bottom: 1px solid #222; }
+
+        .func-card {
+            background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px;
+            padding: 10px 12px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;
+        }
+        .func-name { color: var(--text-main); font-size: 11px; font-weight: bold; }
+
+        /* SWITCH */
+        .switch { position: relative; width: 32px; height: 16px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #333; transition: .3s; border-radius: 20px; }
+        .slider:before { position: absolute; content: ""; height: 10px; width: 10px; left: 3px; bottom: 3px; background-color: #888; transition: .3s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--active-green); }
+        input:checked + .slider:before { transform: translateX(16px); background-color: #fff; }
+
+        /* LOADER DE INJEÇÃO */
+        #loader-container { display: none; text-align: center; padding: 10px; }
+        .progress-bar { width: 100%; background: #222; height: 6px; border-radius: 3px; margin-top: 5px; }
+        .progress-fill { width: 0%; background: var(--primary-red); height: 100%; border-radius: 3px; transition: 0.1s; }
+
+        .panel-footer { padding: 10px; border-top: 1px solid var(--border-color); }
+        #btn-inject { width: 100%; padding: 10px; background: var(--primary-red); border: none; color: white; font-weight: bold; border-radius: 5px; font-size: 11px; cursor: pointer; }
+
+        #floating-icon { width: 45px; height: 45px; background: #000; border: 2px solid var(--primary-red); border-radius: 50%; position: fixed; top: 20px; left: 20px; display: none; justify-content: center; align-items: center; color: var(--primary-red); z-index: 10000; }
+    </style>
+</head>
+<body>
+
+<div id="fov-circle"></div>
+
+<div id="login-screen">
+    <div class="login-box">
+        <h2 style="color:red">LOGIN F9_STORE</h2>
+        <input type="text" id="user" placeholder="USUÁRIO">
+        <input type="password" id="pass" placeholder="SENHA">
+        <button id="btn-login" onclick="checkLogin()">ENTRAR NO PAINEL</button>
+    </div>
+</div>
+
+<div id="floating-icon" onclick="togglePanel()"><i class="fas fa-crosshairs"></i></div>
+
+<div id="ffh4x-panel">
+    <div class="sidebar">
+        <div class="sidebar-brand">F9</div>
+        <div class="tab-link active" onclick="openTab(event, 'aim')"><i class="fas fa-crosshairs"></i></div>
+        <div class="tab-link" onclick="openTab(event, 'vis')"><i class="fas fa-eye"></i></div>
+    </div>
+
+    <div class="main-content">
+        <div class="panel-header" id="drag-header">
+            <span>PAINEL MOBILE V2</span>
+            <i class="fas fa-minus" onclick="togglePanel()" style="cursor:pointer"></i>
+        </div>
+
+        <div class="content-body">
+            <div id="aim" class="tab-content active">
+                <div class="section-title">Funções Aimbot</div>
+                <div class="func-card">
+                    <span class="func-name">AIMBOT 70%</span>
+                    <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+                </div>
+                <div class="func-card">
+                    <span class="func-name">REMOVER TREMEDEIRA</span>
+                    <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+                </div>
+                <div class="func-card">
+                    <span class="func-name">MELHORAR SENSI (VIP)</span>
+                    <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+                </div>
+                <div class="func-card">
+                    <span class="func-name">NO RECOIL 100%</span>
+                    <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+                </div>
+            </div>
+
+            <div id="vis" class="tab-content">
+                <div class="section-title">Ajuste de FOV</div>
+                <div class="func-card">
+                    <span class="func-name">EXIBIR LINHA (FOV)</span>
+                    <label class="switch"><input type="checkbox" id="fov-toggle" onchange="updateFov()"><span class="slider"></span></label>
+                </div>
+                <div style="padding: 10px;">
+                    <span style="color:white; font-size:10px;">TAMANHO: <span id="fov-val">100</span>px</span>
+                    <input type="range" id="fov-slider" min="30" max="400" value="100" style="width:100%; accent-color:red;" oninput="updateFov()">
+                </div>
+            </div>
+        </div>
+
+        <div id="loader-container">
+            <span id="load-txt" style="color:white; font-size:10px;">INJETANDO... 0%</span>
+            <div class="progress-bar"><div class="progress-fill" id="fill"></div></div>
+        </div>
+
+        <div class="panel-footer">
+            <button id="btn-inject" onclick="startInjection()">APLICAR TRAP</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function checkLogin() {
+        const u = document.getElementById('user').value;
+        const p = document.getElementById('pass').value;
+        if((u === "F9" || u === "f9") && (p === "xiter" || p === "XITER")) {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('ffh4x-panel').style.display = 'flex';
+        } else { alert("USUÁRIO OU SENHA INCORRETOS!"); }
+    }
+
+    function startInjection() {
+        const btn = document.getElementById('btn-inject');
+        const loader = document.getElementById('loader-container');
+        const fill = document.getElementById('fill');
+        const txt = document.getElementById('load-txt');
+
+        btn.style.display = 'none';
+        loader.style.display = 'block';
+        
+        let p = 0;
+        let int = setInterval(() => {
+            p++;
+            fill.style.width = p + "%";
+            txt.innerText = "INJETANDO... " + p + "%";
+            if(p >= 100) {
+                clearInterval(int);
+                txt.innerText = "SUCESSO! CÓDIGOS APLICADOS";
+                txt.style.color = "#00ff44";
+                setTimeout(() => {
+                    btn.style.display = 'block';
+                    loader.style.display = 'none';
+                    txt.style.color = "white";
+                }, 2000);
+            }
+        }, 35);
+    }
+
+    function updateFov() {
+        const c = document.getElementById('fov-circle');
+        const t = document.getElementById('fov-toggle');
+        const s = document.getElementById('fov-slider');
+        document.getElementById('fov-val').innerText = s.value;
+        if(t.checked) {
+            c.style.display = 'block';
+            c.style.width = s.value + 'px';
+            c.style.height = s.value + 'px';
+        } else { c.style.display = 'none'; }
+    }
+
+    function openTab(evt, name) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-link').forEach(l => l.classList.remove('active'));
+        document.getElementById(name).classList.add('active');
+        evt.currentTarget.classList.add('active');
+    }
+
+    function togglePanel() {
+        const p = document.getElementById('ffh4x-panel');
+        const i = document.getElementById('floating-icon');
+        const isH = p.style.display === "none";
+        p.style.display = isH ? "flex" : "none";
+        i.style.display = isH ? "none" : "flex";
+    }
+
+    // ARRASTAR
+    const h = document.getElementById("drag-header");
+    const p = document.getElementById("ffh4x-panel");
+    let isD = false, oX, oY;
+    function s(e) { isD=true; let cX=e.clientX||e.touches[0].clientX; let cY=e.clientY||e.touches[0].clientY; oX=cX-p.offsetLeft; oY=cY-p.offsetTop; }
+    function m(e) { if(!isD) return; let cX=e.clientX||e.touches[0].clientX; let cY=e.clientY||e.touches[0].clientY; p.style.left=(cX-oX)+"px"; p.style.top=(cY-oY)+"px"; }
+    h.addEventListener("mousedown", s); document.addEventListener("mousemove", m);
+    h.addEventListener("touchstart", s); document.addEventListener("touchmove", m);
+    document.addEventListener("mouseup", ()=>isD=false); document.addEventListener("touchend", ()=>isD=false);
+</script>
+</body>
+</html>
